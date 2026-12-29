@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>المغازي — متابعة خطة التسويق (٤ أسابيع)</title>
+  <meta name="description" content="لوحة احترافية لمتابعة خطة التسويق الشهرية لنشاط المغازي للهواتف وإكسسوارات الهواتف مع حفظ ومزامنة فورية أونلاين عبر جميع الأجهزة." />
+  <meta name="theme-color" content="#060D1F" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230A1A3F'/%3E%3Crect x='18' y='10' width='28' height='44' rx='6' fill='none' stroke='%23FACC15' stroke-width='4'/%3E%3Ccircle cx='32' cy='46' r='2.5' fill='%23FACC15'/%3E%3Cpath d='M25 26l7-7 7 7' stroke='%23FACC15' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E" />
+
+  <!-- Google Fonts: Alexandria -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Prevent theme flash -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('elmaghazy_theme');
+        if (saved === 'light' || saved === 'dark') {
+          document.documentElement.setAttribute('data-theme', saved);
+        }
+      } catch (e) {}
+    })();
+  </script>
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Subtle ambient backdrop glow -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+  </div>
+
+  <!-- Top Header -->
+  <header class="site-header" id="siteHeader">
+    <div class="container header-inner">
+      <!-- Brand Identity -->
+      <button type="button" class="brand" id="brandHomeBtn" aria-label="العودة إلى نظرة عامة">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="28" height="28" fill="none">
+            <rect x="9" y="3.5" width="22" height="33" rx="6" stroke="currentColor" stroke-width="2.6"/>
+            <rect x="16" y="7" width="8" height="2.4" rx="1.2" fill="currentColor"/>
+            <path d="M15.5 23V16L20 20.5L24.5 16V23" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="20" cy="30.5" r="1.9" fill="currentColor"/>
+          </svg>
+        </span>
+        <span class="brand-copy">
+          <span class="brand-name">المغازي</span>
+          <span class="brand-sub">هواتف وإكسسوارات الهواتف</span>
+        </span>
+      </button>
+
+      <!-- Header Controls -->
+      <div class="header-actions">
+        <button type="button" class="sync-pill" id="syncBtn" title="إعدادات الحفظ والمزامنة الأونلاين">
+          <span class="sync-dot" id="syncDot"></span>
+          <span class="sync-text" id="syncText">جاري الاتصال...</span>
+        </button>
+
+        <button type="button" class="btn btn-edit" id="toggleEditModeBtn" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 20h9"/>
+            <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+          </svg>
+          <span class="btn-label-text" id="editModeLabel">تعديل المهام</span>
+        </button>
+
+        <button type="button" class="icon-btn" id="themeToggleBtn" aria-label="تبديل الوضع الفاتح والداكن" title="الوضع الفاتح / الداكن">
+          <svg class="icon-sun" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="nav-strip">
+      <div class="container">
+        <nav class="tabs-bar" id="tabsBar" role="tablist" aria-label="أقسام خطة التسويق">
+          <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="overview" id="tab-overview">
+            <span class="tab-label">نظرة عامة</span>
+            <span class="tab-pct" id="tabPct-overview">0%</span>
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="w1" id="tab-w1">
+            <span class="tab-label">الأسبوع ١</span>
+            <span class="tab-pct" id="tabPct-w1">0%</span>
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="w2" id="tab-w2">
+            <span class="tab-label">الأسبوع ٢</span>
+            <span class="tab-pct" id="tabPct-w2">0%</span>
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="w3" id="tab-w3">
+            <span class="tab-label">الأسبوع ٣</span>
+            <span class="tab-pct" id="tabPct-w3">0%</span>
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="w4" id="tab-w4">
+            <span class="tab-label">الأسبوع ٤</span>
+            <span class="tab-pct" id="tabPct-w4">0%</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="container main-content" id="mainContent">
+    <!-- Edit mode active banner -->
+    <div class="edit-banner" id="editBanner" hidden>
+      <div class="edit-banner-info">
+        <span class="edit-banner-badge">وضع التعديل مفعل</span>
+        <span>يمكنك الآن إضافة مهام جديدة، تعديل أي مهمة أو حذفها، أو تعديل ميزانية الأسبوع — وكل تغيير يُحفظ فوراً أونلاين.</span>
+      </div>
+      <div class="edit-banner-actions">
+        <button type="button" class="btn btn-primary btn-sm" id="bannerAddTaskBtn">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          <span>إضافة مهمة جديدة</span>
+        </button>
+        <button type="button" class="btn btn-ghost btn-sm" id="exitEditModeBtn">إنهاء التعديل</button>
+      </div>
+    </div>
+
+    <!-- Active Section Container -->
+    <section id="viewContainer" class="view-container" aria-live="polite"></section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <strong>المغازي</strong> — لوحة متابعة خطة التسويق الشهرية (٤ أسابيع)
+      </div>
+      <div class="footer-meta">
+        <span id="lastUpdatedLabel">آخر تحديث: —</span>
+        <span class="footer-sep">•</span>
+        <span id="devicesCountLabel">الأجهزة المتصلة: ١</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- 3D iPhone 360° Flip Transition Overlay -->
+  <div class="phone-transition-overlay" id="phoneOverlay" aria-hidden="true">
+    <div class="phone-stage">
+      <div class="phone-glow"></div>
+      <div class="phone-3d" id="phone3d">
+        <!-- Front Face -->
+        <div class="phone-face phone-front">
+          <div class="phone-screen">
+            <div class="dynamic-island">
+              <span class="di-sensor"></span>
+              <span class="di-camera"></span>
+            </div>
+            <div class="status-bar">
+              <span>9:41</span>
+              <span class="status-icons">
+                <span class="sig-bars"><i></i><i></i><i></i><i></i></span>
+                <span class="bat-icon"></span>
+              </span>
+            </div>
+
+            <div class="screen-body">
+              <div class="screen-brand-tag">المغازي</div>
+              <div class="screen-target-title" id="phoneTargetTitle">نظرة عامة</div>
+              <div class="screen-target-sub" id="phoneTargetSub">خطة التسويق — ٤ أسابيع</div>
+
+              <div class="screen-ring-wrap">
+                <svg viewBox="0 0 120 120" class="screen-ring-svg">
+                  <circle cx="60" cy="60" r="50" class="ring-track"/>
+                  <circle cx="60" cy="60" r="50" class="ring-fill" id="phoneRingFill" stroke-dasharray="314.16" stroke-dashoffset="314.16"/>
+                </svg>
+                <div class="screen-ring-text">
+                  <span class="screen-pct" id="phoneTargetPct">0%</span>
+                  <span class="screen-pct-label">نسبة الإنجاز</span>
+                </div>
+              </div>
+
+              <div class="screen-budget-pill" id="phoneTargetBudget">٤ أسابيع متكاملة</div>
+            </div>
+
+            <div class="home-indicator"></div>
+          </div>
+          <div class="glass-sheen"></div>
+        </div>
+
+        <!-- Back Face (Triple Pro Cameras + Al-Maghazy Name) -->
+        <div class="phone-face phone-back">
+          <div class="camera-island">
+            <div class="camera-lens lens-1">
+              <span class="lens-outer"></span>
+              <span class="lens-inner"></span>
+              <span class="lens-glint"></span>
+            </div>
+            <div class="camera-lens lens-2">
+              <span class="lens-outer"></span>
+              <span class="lens-inner"></span>
+              <span class="lens-glint"></span>
+            </div>
+            <div class="camera-lens lens-3">
+              <span class="lens-outer"></span>
+              <span class="lens-inner"></span>
+              <span class="lens-glint"></span>
+            </div>
+            <div class="camera-flash"></div>
+            <div class="camera-lidar"></div>
+            <div class="camera-mic"></div>
+          </div>
+
+          <div class="back-brand">
+            <div class="back-logo-mark">
+              <svg viewBox="0 0 48 48" width="44" height="44" fill="none">
+                <rect x="11" y="4" width="26" height="40" rx="7" stroke="currentColor" stroke-width="2.8"/>
+                <rect x="19" y="8" width="10" height="2.6" rx="1.3" fill="currentColor"/>
+                <path d="M18.5 27.5V19L24 24.5L29.5 19V27.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="24" cy="36.5" r="2.2" fill="currentColor"/>
+              </svg>
+            </div>
+            <div class="back-brand-name">المغازي</div>
+            <div class="back-brand-sub">هواتف وإكسسوارات</div>
+          </div>
+
+          <div class="back-bottom-spec">PRO SERIES • AL-MAGHAZY</div>
+          <div class="glass-sheen back-sheen"></div>
+        </div>
+
+        <!-- 3D Titanium Frame Sides -->
+        <div class="phone-edge phone-edge-right">
+          <span class="side-btn power-btn"></span>
+        </div>
+        <div class="phone-edge phone-edge-left">
+          <span class="side-btn action-btn"></span>
+          <span class="side-btn vol-up-btn"></span>
+          <span class="side-btn vol-down-btn"></span>
+        </div>
+        <div class="phone-edge phone-edge-top"></div>
+        <div class="phone-edge phone-edge-bottom">
+          <span class="speaker-grille"></span>
+          <span class="usbc-port"></span>
+          <span class="speaker-grille"></span>
+        </div>
+      </div>
+      <div class="phone-caption" id="phoneCaption">جاري فتح القسم...</div>
+    </div>
+  </div>
+
+  <!-- Task Add / Edit Modal -->
+  <div class="modal-backdrop" id="taskModal" hidden role="dialog" aria-modal="true" aria-labelledby="taskModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="taskModalTitle">إضافة مهمة جديدة</h2>
+        <button type="button" class="icon-btn modal-close" data-close-modal="taskModal" aria-label="إغلاق">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="taskForm" class="modal-body">
+        <input type="hidden" id="taskIdInput" />
+
+        <div class="field">
+          <label for="taskTitleInput">عنوان المهمة *</label>
+          <input type="text" id="taskTitleInput" required maxlength="250" placeholder="مثال: تصوير فيديو عرض خاص لفرع سكاي" />
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="taskWeekInput">الأسبوع</label>
+            <select id="taskWeekInput">
+              <option value="w1">الأسبوع ١</option>
+              <option value="w2">الأسبوع ٢</option>
+              <option value="w3">الأسبوع ٣</option>
+              <option value="w4">الأسبوع ٤</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="taskDayInput">اليوم</label>
+            <select id="taskDayInput">
+              <option value="sat">السبت</option>
+              <option value="sun">الأحد</option>
+              <option value="mon">الإثنين</option>
+              <option value="tue">الثلاثاء</option>
+              <option value="wed">الأربعاء</option>
+              <option value="thu">الخميس</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="taskCategoryInput">التصنيف</label>
+            <select id="taskCategoryInput">
+              <option value="design">تصميم</option>
+              <option value="video">فيديو</option>
+              <option value="ad">إعلان ممول</option>
+              <option value="reviews">آراء عملاء</option>
+              <option value="offers">عروض ومبيعات</option>
+              <option value="strategy">تطوير وإدارة</option>
+              <option value="catalog">كتالوج</option>
+              <option value="report">تقرير</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="taskBranchInput">الفرع</label>
+            <select id="taskBranchInput">
+              <option value="all">عام / كل الفروع</option>
+              <option value="new_store">المحل الجديد</option>
+              <option value="sky">فرع سكاي</option>
+              <option value="blaban">فرع بلبن</option>
+              <option value="jordan">فرع الأردنية</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="taskNoteInput">ملاحظات وتفاصيل (اختياري)</label>
+          <textarea id="taskNoteInput" rows="3" maxlength="500" placeholder="اكتب أي تفاصيل أو روابط أو هدف للمهمة..."></textarea>
+        </div>
+
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-primary" id="saveTaskBtn">حفظ المهمة</button>
+          <button type="button" class="btn btn-ghost" data-close-modal="taskModal">إلغاء</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Week Edit Modal -->
+  <div class="modal-backdrop" id="weekModal" hidden role="dialog" aria-modal="true" aria-labelledby="weekModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="weekModalTitle">تعديل بيانات وميزانية الأسبوع</h2>
+        <button type="button" class="icon-btn modal-close" data-close-modal="weekModal" aria-label="إغلاق">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="weekForm" class="modal-body">
+        <input type="hidden" id="weekIdInput" />
+
+        <div class="field">
+          <label for="weekSubtitleInput">عنوان محور الأسبوع</label>
+          <input type="text" id="weekSubtitleInput" maxlength="160" required />
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="weekMinBudgetInput">أقل ميزانية (ج.م)</label>
+            <input type="number" id="weekMinBudgetInput" min="0" step="100" required />
+          </div>
+          <div class="field">
+            <label for="weekMaxBudgetInput">أعلى ميزانية (ج.م)</label>
+            <input type="number" id="weekMaxBudgetInput" min="0" step="100" required />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="weekFocusInput">الهدف والتركيز الرئيسي</label>
+          <textarea id="weekFocusInput" rows="3" maxlength="500"></textarea>
+        </div>
+
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-primary">حفظ التعديلات</button>
+          <button type="button" class="btn btn-ghost" data-close-modal="weekModal">إلغاء</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Cloud Sync & Settings Modal -->
+  <div class="modal-backdrop" id="syncModal" hidden role="dialog" aria-modal="true" aria-labelledby="syncModalTitle">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h2 id="syncModalTitle">قاعدة البيانات والمزامنة الأونلاين</h2>
+        <button type="button" class="icon-btn modal-close" data-close-modal="syncModal" aria-label="إغلاق">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body sync-modal-body">
+        <div class="sync-status-card">
+          <div class="sync-status-row">
+            <div>
+              <div class="sync-status-label">حالة الاتصال الحالية</div>
+              <div class="sync-status-value" id="modalSyncStatus">—</div>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="forceSyncBtn">مزامنة الآن</button>
+          </div>
+          <div class="sync-meta-grid">
+            <div><span>الوضع النشط:</span> <strong id="modalSyncMode">السيرفر المدمج</strong></div>
+            <div><span>رقم النسخة:</span> <strong id="modalSyncVersion">—</strong></div>
+            <div><span>آخر حفظ:</span> <strong id="modalSyncTime">—</strong></div>
+            <div><span>الأجهزة المتصلة الآن:</span> <strong id="modalSyncDevices">١</strong></div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="syncProviderSelect">مصدر قاعدة البيانات الأونلاين</label>
+          <select id="syncProviderSelect">
+            <option value="server">السيرفر الأونلاين المدمج (موصى به — حفظ فوري وتزامن لحظي SSE)</option>
+            <option value="firebase">Firebase Realtime Database (مناسب للاستضافة السحابية الثابتة)</option>
+            <option value="supabase">Supabase REST API (قاعدة بيانات PostgreSQL سحابية)</option>
+          </select>
+        </div>
+
+        <!-- Firebase config block -->
+        <div class="provider-panel" id="firebaseConfigPanel" hidden>
+          <div class="field">
+            <label for="firebaseUrlInput">رابط Firebase Realtime Database</label>
+            <input type="url" id="firebaseUrlInput" placeholder="https://your-project-default-rtdb.firebaseio.com" dir="ltr" />
+          </div>
+          <div class="field">
+            <label for="firebaseNodeInput">مسار السجل داخل قاعدة البيانات</label>
+            <input type="text" id="firebaseNodeInput" value="elmaghazy_marketing_plan" dir="ltr" />
+          </div>
+          <p class="helper-note">يتم حفظ البيانات ومزامنتها تلقائياً على المسار <code>/{node}.json</code> في قاعدة بيانات Firebase الخاصة بك عند فتح الرابط من أي جهاز.</p>
+        </div>
+
+        <!-- Supabase config block -->
+        <div class="provider-panel" id="supabaseConfigPanel" hidden>
+          <div class="field">
+            <label for="supabaseUrlInput">Supabase Project URL</label>
+            <input type="url" id="supabaseUrlInput" placeholder="https://xxxx.supabase.co" dir="ltr" />
+          </div>
+          <div class="field">
+            <label for="supabaseKeyInput">Supabase Anon Public Key</label>
+            <input type="text" id="supabaseKeyInput" placeholder="eyJhbGciOiJIUzI1NiIs..." dir="ltr" />
+          </div>
+          <div class="field">
+            <label for="supabaseTableInput">اسم الجدول (Table)</label>
+            <input type="text" id="supabaseTableInput" value="marketing_plans" dir="ltr" />
+          </div>
+          <div class="sql-box">
+            <div class="sql-box-head">
+              <span>كود SQL لإنشاء الجدول في Supabase</span>
+              <button type="button" class="link-btn" id="copySqlBtn">نسخ الكود</button>
+            </div>
+            <pre dir="ltr">create table if not exists marketing_plans (
+  id text primary key,
+  data jsonb not null,
+  updated_at timestamptz default now()
+);</pre>
+          </div>
+        </div>
+
+        <div class="sync-save-row">
+          <button type="button" class="btn btn-primary" id="saveSyncSettingsBtn">حفظ إعدادات المزامنة</button>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="data-tools">
+          <h3>أدوات النسخ الاحتياطي وإدارة البيانات</h3>
+          <div class="data-tools-grid">
+            <button type="button" class="btn btn-secondary" id="exportJsonBtn">تصدير نسخة JSON</button>
+            <label class="btn btn-secondary file-btn">
+              استيراد نسخة JSON
+              <input type="file" id="importJsonInput" accept="application/json" hidden />
+            </label>
+            <button type="button" class="btn btn-danger-outline" id="resetPlanBtn">إعادة ضبط الخطة الأصلية</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Reset/Delete Modal -->
+  <div class="modal-backdrop" id="confirmModal" hidden role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h2 id="confirmTitle">تأكيد الإجراء</h2>
+      </div>
+      <div class="modal-body">
+        <p id="confirmMessage">هل أنت متأكد من المتابعة؟</p>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-danger" id="confirmOkBtn">تأكيد</button>
+          <button type="button" class="btn btn-ghost" id="confirmCancelBtn">إلغاء</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
