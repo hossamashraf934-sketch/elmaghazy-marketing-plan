@@ -503,10 +503,16 @@
         cacheStateLocally(remote);
         setSyncStatus('synced');
         renderAll();
-      } else if (app.state && app.syncConfig.provider !== 'server') {
-        // Seed Firebase/Supabase if empty
+      } else if (app.syncConfig.provider !== 'server') {
+        // القاعدة فاضية: ارفع نسخة الجهاز، ولو مفيش ارفع الخطة الأصلية
+        if (!app.state) {
+          const planRes = await fetch('./default-plan.json', { cache: 'no-store' });
+          if (!planRes.ok) throw new Error(`HTTP ${planRes.status}`);
+          app.state = await planRes.json();
+        }
         await pushFullState(app.state);
         setSyncStatus('synced');
+        renderAll();
       }
       connectRealtime();
     } catch (err) {
