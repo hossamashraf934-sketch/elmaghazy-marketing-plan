@@ -5,6 +5,7 @@
 
 (function () {
   'use strict';
+  const FIREBASE_URL = 'https://elmoghazy-84b8e-default-rtdb.europe-west1.firebasedatabase.app';
 
   const STORAGE_KEY_CACHE = 'elmaghazy_plan_cache_v1';
   const STORAGE_KEY_SYNC = 'elmaghazy_sync_config_v1';
@@ -137,7 +138,6 @@
      Helpers
      ------------------------------------------------------------------------ */
   // ضع رابط Firebase Realtime Database هنا بين علامتي التنصيص
-  const FIREBASE_URL = 'https://elmoghazy-84b8e-default-rtdb.europe-west1.firebasedatabase.app';
 
   function loadSyncConfig() {
     // الإعدادات ثابتة في الكود عشان كل الأجهزة تستخدم نفس قاعدة البيانات
@@ -321,7 +321,7 @@
     const provider = app.syncConfig.provider;
     if (provider === 'firebase') {
       if (!app.syncConfig.firebaseUrl) throw new Error('يرجى إدخال رابط Firebase');
-      const res = await fetch(getFirebaseEndpoint(), { cache: 'no-store' });
+      const res = await fetchWithTimeout(getFirebaseEndpoint(), { cache: 'no-store' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       if (!data || !Array.isArray(data.weeks)) return null;
@@ -402,7 +402,9 @@
 
   async function apiRequest(path, method, body) {
     if (app.syncConfig.provider !== 'server') {
-      return pushFullState(app.state);
+      // نحفظ التعديل في طابور، ونطبقه على أحدث نسخة أونلاين
+      saveQueue([...loadQueue(), { path, method, body }]);
+      return flushQueue();
     }
     const res = await fetch(path, {
       method,
@@ -488,62 +490,133 @@
     }
   }
 
-  async function initialSync() {
-    setSyncStatus('connecting');
-    const cached = loadCachedState();
-    if (cached && Array.isArray(cached.weeks)) {
-      app.state = cached;
-      renderAll();
+  const QUEUE_KEY = 'elmaghazy_pending_ops';
+  let memoryQueue = [];
+  let syncChain = Promise.resolve();
+  let pulling = false;
+
+  function loadQueue() {
+    try { return JSON.parse(localStorage.getItem(QUEUE_KEY)) || []; } catch { return memoryQueue; }
+  }
+
+  function saveQueue(queue) {
+    memoryQueue = queue;
+    try { localStorage.setItem(QUEUE_KEY, JSON.stringify(queue)); } catch {}
+  }
+
+  function fetchWithTimeout(url, options = {}) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 10000);
+    return fetch(url, { ...options, signal: ctrl.signal }).finally(() => clearTimeout(timer));
+  }
+
+  function normalizeState(data) {
+    if (!data || !Array.isArray(data.weeks)) return null;
+    data.weeks.forEach((w) => { w.tasks = w.tasks || []; });
+    return data;
+  }
+
+  function applyOp(state, { path, method, body }) {
+    const [, , kind, rawId] = path.split('/');
+    const id = decodeURIComponent(rawId || '');
+    if (kind === 'weeks') {
+      const week = state.weeks.find((w) => w.id === id);
+      if (!week) return;
+      if (method === 'PATCH') Object.assign(week, body);
+      else if (!week.tasks.some((t) => t.id === body.id)) {
+        const { weekId, ...task } = body;
+        week.tasks.push({ ...task, done: false });
+      }
+      return;
     }
-
-    try {
-      const remote = await fetchRemoteState();
-      if (remote && Array.isArray(remote.weeks)) {
-        app.state = remote;
-        cacheStateLocally(remote);
-        setSyncStatus('synced');
-        renderAll();
-      } else if (app.syncConfig.provider !== 'server') {
-        // القاعدة فاضية: ارفع نسخة الجهاز، ولو مفيش ارفع الخطة الأصلية
-        if (!app.state) {
-          const planRes = await fetch('./default-plan.json', { cache: 'no-store' });
-          if (!planRes.ok) throw new Error(`HTTP ${planRes.status}`);
-          app.state = await planRes.json();
-        }
-        await pushFullState(app.state);
-        setSyncStatus('synced');
-        renderAll();
-      }
-      connectRealtime();
-    } catch (err) {
-      console.warn('[Sync] Failed initial load:', err);
-      setSyncStatus('offline', app.state ? 'محفوظ محلياً' : 'غير متصل');
-      if (!app.state) {
-        try {
-          const fallbackRes = await fetch('./default-plan.json', { cache: 'no-store' });
-          if (fallbackRes.ok) {
-            const fallbackPlan = await fallbackRes.json();
-            if (fallbackPlan && Array.isArray(fallbackPlan.weeks)) {
-              app.state = fallbackPlan;
-              cacheStateLocally(fallbackPlan);
-              setSyncStatus('offline', 'اربط قاعدة بيانات أونلاين');
-              renderAll();
-              return;
-            }
-          }
-        } catch {}
-
-        el.viewContainer.innerHTML = `
-          <div class="panel-card" style="text-align:center; padding:42px 24px;">
-            <h3>تعذر الاتصال بقاعدة البيانات</h3>
-            <p class="panel-sub">تأكد من تشغيل السيرفر أو اضغط لإعادة المحاولة.</p>
-            <button type="button" class="btn btn-primary" id="retryLoadBtn">إعادة المحاولة</button>
-          </div>
-        `;
-        document.getElementById('retryLoadBtn')?.addEventListener('click', initialSync);
-      }
+    const source = state.weeks.find((w) => w.tasks.some((t) => t.id === id));
+    if (!source) return;
+    const index = source.tasks.findIndex((t) => t.id === id);
+    if (method === 'DELETE') { source.tasks.splice(index, 1); return; }
+    const { weekId, id: ignored, ...changes } = body;
+    const task = Object.assign(source.tasks[index], changes);
+    const target = weekId && state.weeks.find((w) => w.id === weekId);
+    if (target && target !== source) {
+      source.tasks.splice(index, 1);
+      target.tasks.push(task);
     }
   }
+
+  function flushQueue() {
+    syncChain = syncChain.catch(() => {}).then(async () => {
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const ops = loadQueue();
+        if (!ops.length) return;
+        const res = await fetchWithTimeout(getFirebaseEndpoint(), {
+          cache: 'no-store',
+          headers: { 'X-Firebase-ETag': 'true' }
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const etag = res.headers.get('ETag');
+        const state = normalizeState(await res.json()) || JSON.parse(JSON.stringify(app.state));
+        ops.forEach((op) => applyOp(state, op));
+        state.version = (Number(state.version) || 0) + 1;
+        state.updatedAt = new Date().toISOString();
+        const headers = { 'Content-Type': 'application/json' };
+        if (etag) headers['if-match'] = etag;
+        const put = await fetchWithTimeout(getFirebaseEndpoint(), {
+          method: 'PUT', headers, body: JSON.stringify(state)
+        });
+        if (put.status === 412) continue; // جهاز تاني حفظ في نفس اللحظة
+        if (!put.ok) throw new Error(`HTTP ${put.status}`);
+        saveQueue(loadQueue().slice(ops.length));
+        loadQueue().forEach((op) => applyOp(state, op));
+        app.state = state;
+        cacheStateLocally(state);
+        renderAll();
+      }
+      if (loadQueue().length) throw new Error('conflict');
+    });
+    return syncChain;
+  }
+
+  async function pullState() {
+    if (pulling) return;
+    pulling = true;
+    try {
+      if (loadQueue().length) await flushQueue();
+      const remote = await fetchRemoteState();
+      if (loadQueue().length) return;
+      if (!remote) {
+        // القاعدة فاضية فعلاً (مش خطأ اتصال)
+        await pushFullState(app.state);
+      } else if (JSON.stringify(remote) !== JSON.stringify(app.state)) {
+        app.state = remote;
+        cacheStateLocally(remote);
+        renderAll();
+      }
+      setSyncStatus('synced');
+    } catch (err) {
+      console.warn('[Sync]', err);
+      setSyncStatus('offline', 'غير متصل — بنحاول تاني');
+    } finally {
+      pulling = false;
+    }
+  }
+
+  async function initialSync() {
+    setSyncStatus('connecting');
+    app.state = loadCachedState();
+    if (!app.state) {
+      // للعرض فقط لحد ما البيانات الأونلاين توصل
+      try {
+        const res = await fetchWithTimeout('./default-plan.json', { cache: 'no-store' });
+        if (res.ok) app.state = await res.json();
+      } catch {}
+    }
+    if (app.state) renderAll();
+    disconnectRealtime();
+    app.pollTimer = setInterval(() => { if (!document.hidden) pullState(); }, 3000);
+    await pullState();
+  }
+
+  ['focus', 'online', 'pageshow'].forEach((name) => window.addEventListener(name, () => pullState()));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) pullState(); });
 
   /* ------------------------------------------------------------------------
      3D iPhone 360° Flip Transition
@@ -1123,7 +1196,7 @@
         });
         cacheStateLocally(app.state);
         renderAll();
-        await apiRequest(`/api/weeks/${encodeURIComponent(payload.weekId)}/tasks`, 'POST', payload);
+        await apiRequest(`/api/weeks/${encodeURIComponent(payload.weekId)}/tasks`, 'POST', { ...payload, id: tempId });
         showToast('تمت إضافة المهمة وحفظها أونلاين');
       }
       setSyncStatus('synced');
