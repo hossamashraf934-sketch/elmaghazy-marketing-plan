@@ -511,6 +511,20 @@
       console.warn('[Sync] Failed initial load:', err);
       setSyncStatus('offline', app.state ? 'محفوظ محلياً' : 'غير متصل');
       if (!app.state) {
+        try {
+          const fallbackRes = await fetch('./default-plan.json', { cache: 'no-store' });
+          if (fallbackRes.ok) {
+            const fallbackPlan = await fallbackRes.json();
+            if (fallbackPlan && Array.isArray(fallbackPlan.weeks)) {
+              app.state = fallbackPlan;
+              cacheStateLocally(fallbackPlan);
+              setSyncStatus('offline', 'اربط قاعدة بيانات أونلاين');
+              renderAll();
+              return;
+            }
+          }
+        } catch {}
+
         el.viewContainer.innerHTML = `
           <div class="panel-card" style="text-align:center; padding:42px 24px;">
             <h3>تعذر الاتصال بقاعدة البيانات</h3>
@@ -1277,10 +1291,10 @@
           if (app.syncConfig.provider === 'server') {
             await apiRequest('/api/reset', 'POST');
           } else {
-            const remote = await fetch('/api/reset', { method: 'POST' });
-            const data = await remote.json();
-            if (data.state) {
-              app.state = await pushFullState(data.state);
+            const fallbackRes = await fetch('./default-plan.json', { cache: 'no-store' });
+            if (fallbackRes.ok) {
+              const seed = await fallbackRes.json();
+              app.state = await pushFullState(seed);
             }
           }
           setSyncStatus('synced');
