@@ -136,20 +136,19 @@
   /* ------------------------------------------------------------------------
      Helpers
      ------------------------------------------------------------------------ */
+  // ضع رابط Firebase Realtime Database هنا بين علامتي التنصيص
+  const FIREBASE_URL = 'https://elmoghazy-84b8e-default-rtdb.europe-west1.firebasedatabase.app';
+
   function loadSyncConfig() {
-    const defaults = {
-      provider: 'server',
-      firebaseUrl: '',
+    // الإعدادات ثابتة في الكود عشان كل الأجهزة تستخدم نفس قاعدة البيانات
+    return {
+      provider: 'firebase',
+      firebaseUrl: FIREBASE_URL,
       firebaseNode: 'elmaghazy_marketing_plan',
       supabaseUrl: '',
       supabaseKey: '',
       supabaseTable: 'marketing_plans'
     };
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY_SYNC);
-      if (raw) return { ...defaults, ...JSON.parse(raw) };
-    } catch {}
-    return defaults;
   }
 
   function saveSyncConfig() {
@@ -325,7 +324,10 @@
       const res = await fetch(getFirebaseEndpoint(), { cache: 'no-store' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
-      return data && Array.isArray(data.weeks) ? data : null;
+      if (!data || !Array.isArray(data.weeks)) return null;
+      // Firebase بيحذف القوائم الفاضية، فنرجّعها عشان الأسبوع الفاضي مايعملش خطأ
+      data.weeks.forEach((w) => { w.tasks = w.tasks || []; });
+      return data;
     }
 
     if (provider === 'supabase') {
