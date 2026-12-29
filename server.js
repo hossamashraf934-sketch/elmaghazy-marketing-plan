@@ -10,6 +10,19 @@ const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const DB_FILE = path.join(DATA_DIR, 'db.json');
 const PUBLIC_DIR = path.join(__dirname, 'public');
 
+// Optional permanent cloud persistence via Environment Variables
+const FIREBASE_DB_URL = (process.env.FIREBASE_DB_URL || '').trim().replace(/\/+$/, '');
+const FIREBASE_NODE = (process.env.FIREBASE_NODE || 'elmaghazy_marketing_plan').trim().replace(/^\/+|\/+$/g, '');
+const SUPABASE_URL = (process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
+const SUPABASE_KEY = (process.env.SUPABASE_KEY || '').trim();
+const SUPABASE_TABLE = (process.env.SUPABASE_TABLE || 'marketing_plans').trim();
+
+const STORAGE_MODE = FIREBASE_DB_URL
+  ? 'firebase'
+  : SUPABASE_URL && SUPABASE_KEY
+    ? 'supabase'
+    : 'file';
+
 fs.mkdirSync(DATA_DIR, { recursive: true });
 
 const MIME_TYPES = {
@@ -56,6 +69,63 @@ function writeDbAtomic(state) {
   fs.renameSync(tmpFile, DB_FILE);
 }
 
+async function loadCloudDb() {
+  if (STORAGE_MODE === 'firebase') {
+    const res = await fetch(`${FIREBASE_DB_URL}/${FIREBASE_NODE}.json`);
+    if (!res.ok) throw new Error(`Firebase GET ${res.status}`);
+    const data = await res.json();
+    return data && Array.isArray(data.weeks) ? data : null;
+  }
+  if (STORAGE_MODE === 'supabase') {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/${encodeURIComponent(SUPABASE_TABLE)}?id=eq.elmaghazy_main&select=data`, {
+      headers: {
+        apikey: SUPABASE_KEY,
+        Authorization: `Bearer ${SUPABASE_KEY}`
+      }
+    });
+    if (!res.ok) throw new Error(`Supabase GET ${res.status}`);
+    const rows = await res.json();
+    return rows?.[0]?.data?.weeks ? rows[0].data : null;
+  }
+  return null;
+}
+
+let cloudWriteChain = Promise.resolve();
+function persistCloudDb(state) {
+  if (STORAGE_MODE === 'file') return;
+  const snapshot = JSON.parse(JSON.stringify(state));
+  cloudWriteChain = cloudWriteChain
+    .then(async () => {
+      if (STORAGE_MODE === 'firebase') {
+        const res = await fetch(`${FIREBASE_DB_URL}/${FIREBASE_NODE}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(snapshot)
+        });
+        if (!res.ok) throw new Error(`Firebase PUT ${res.status}`);
+      } else if (STORAGE_MODE === 'supabase') {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/${encodeURIComponent(SUPABASE_TABLE)}`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            apikey: SUPABASE_KEY,
+            Authorization: `Bearer ${SUPABASE_KEY}`,
+            Prefer: 'resolution=merge-duplicates,return=minimal'
+          },
+          body: JSON.stringify({
+            id: 'elmaghazy_main',
+            data: snapshot,
+            updated_at: snapshot.updatedAt
+          })
+        });
+        if (!res.ok) throw new Error(`Supabase POST ${res.status}`);
+      }
+    })
+    .catch((err) => {
+      console.error(`[CLOUD SYNC:${STORAGE_MODE}]`, err.message);
+    });
+}
+
 let dbState = loadDb();
 
 function commitState(nextState, originClientId = null) {
@@ -63,6 +133,7 @@ function commitState(nextState, originClientId = null) {
   nextState.updatedAt = new Date().toISOString();
   writeDbAtomic(nextState);
   dbState = nextState;
+  persistCloudDb(nextState);
   broadcastState(originClientId);
   return dbState;
 }
@@ -215,6 +286,7 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, {
         ok: true,
         service: 'elmaghazy-marketing-plan',
+        storageMode: STORAGE_MODE,
         version: dbState.version,
         updatedAt: dbState.updatedAt,
         connectedClients: sseClients.size
@@ -416,7 +488,27 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, '0.0.0.0', () => {
-  console.log(`Al-Maghazy Marketing Tracker running at http://localhost:${PORT}`);
-  console.log(`Database file: ${DB_FILE}`);
-});
+async function startServer() {
+  if (STORAGE_MODE !== 'file') {
+    try {
+      const remote = await loadCloudDb();
+      if (remote) {
+        dbState = remote;
+        writeDbAtomic(remote);
+        console.log(`[DB] Loaded state from ${STORAGE_MODE} (v${dbState.version || 1})`);
+      } else {
+        console.log(`[DB] No remote state found in ${STORAGE_MODE}, seeding default plan`);
+        persistCloudDb(dbState);
+      }
+    } catch (err) {
+      console.error(`[DB] Failed initial ${STORAGE_MODE} load, using local fallback:`, err.message);
+    }
+  }
+
+  server.listen(PORT, '0.0.0.0', () => {
+    console.log(`Al-Maghazy Marketing Tracker running at http://localhost:${PORT}`);
+    console.log(`Storage mode: ${STORAGE_MODE} | Local file: ${DB_FILE}`);
+  });
+}
+
+startServer();
