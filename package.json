@@ -1,0 +1,14 @@
+{
+  "name": "elmaghazy-marketing-plan",
+  "version": "1.0.0",
+  "description": "موقع المغازي لمتابعة خطة التسويق لمدة 4 أسابيع مع حفظ ومزامنة فورية أونلاين",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "license": "MIT"
+}

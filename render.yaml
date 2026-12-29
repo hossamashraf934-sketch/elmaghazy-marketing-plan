@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: elmaghazy-marketing-plan
+    runtime: node
+    plan: free
+    buildCommand: "echo 'No build step needed'"
+    startCommand: "node server.js"
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # On paid plans with a Render Disk mounted at /var/data, set DATA_DIR=/var/data
+    healthCheckPath: /api/health
